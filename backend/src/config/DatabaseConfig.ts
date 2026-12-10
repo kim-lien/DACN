@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as sql from './Postgres';
+import { readFileSync } from 'node:fs';
 
 @Injectable()
 export class DatabaseConfig implements OnModuleInit, OnModuleDestroy {
@@ -22,10 +23,17 @@ export class DatabaseConfig implements OnModuleInit, OnModuleDestroy {
       user: this.configService.get<string>('DB_USER', 'postgres'),
       password: this.configService.get<string>('DB_PASSWORD', ''),
       options: '-c timezone=Asia/Ho_Chi_Minh',
-      ssl:
-        this.configService.get<string>('DB_SSL', 'false') === 'true'
-          ? { rejectUnauthorized: true }
-          : false,
+     ssl:
+  this.configService.get<string>('DB_SSL', 'false') === 'true'
+    ? {
+        rejectUnauthorized: true,
+        ...(process.env.DB_SSL_CA_PATH
+          ? {
+              ca: readFileSync(process.env.DB_SSL_CA_PATH, 'utf8'),
+            }
+          : {}),
+      }
+    : false,
     });
 
     await this.pool.connect();
